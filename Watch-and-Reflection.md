@@ -2,9 +2,9 @@
 
 # Watch and reflection
 
-**Proposed focus:** Offshift helps casual workers reflect on how work fits with their energy, rest and other commitments. This responds to tutor feedback and remains a direction to test with workers.
+**Focus:** Offshift is a reflective tool. The watch asks how the work was after each shift and reads heart rate and stress during it; the calendar shows both on the shift, and on every new ask at that workplace. This responds to the tutor's feedback (late October 2026) and remains a direction to test with workers. Rationale: [biometrics during shifts](https://github.com/AndhikaNayakaAW/DECO2850-team-project/blob/main/docs/design/2026-10-25-biometrics-during-shifts.md).
 
-**[Week calendar ↗](https://offshift-nine.vercel.app/calendar)** · **[Daily reflection ↗](https://offshift-nine.vercel.app/calendar?view=day)** · **[Browser watch preview ↗](https://offshift-nine.vercel.app/watch)**
+**[Week calendar ↗](https://offshift-nine.vercel.app/calendar)**
 
 ## Native Garmin experience
 
@@ -17,30 +17,36 @@ The teammate's native Garmin app is now in the repository. This release extends 
 | Page | What the worker sees |
 | :--- | :--- |
 | Ask | Sender, workplace, date context and time; press to choose a reply. |
-| Around it / Today | Nearby commitments for an ask, or today's plans. |
-| Body | Available body words; press for values and sources on the watch. |
+| Around it / Today | How the last shifts at that workplace went, then nearby commitments for an ask; or today's plans. |
+| Last shift | The last shift the watch read: stress and heart in words. Press for where each comes from and the sharing switch. |
 | Calendar | Last successful sync, waiting asks and the current sharing choice. |
 
-Up/Down or a swipe moves between pages. Select opens the five replies on the first two pages and body details on the last two. Replies require confirmation; deciding later sets a reminder without sending a manager message. Failed sends retain the ask. Successful replies clear any old offline message.
+Up/Down or a swipe moves between pages. Select opens the three answers (Accept, Decline, Decide later) on the first two pages and the last shift's details on the last two. Accept and Decline require confirmation; deciding later keeps the ask, marked "Saved for later". No answer sends the manager a message. Failed sends retain the ask. Successful answers clear any old offline message.
 
 ## Connection and privacy
 
-The private release targets the protected Vercel watch endpoint. Garmin Connect on the paired phone provides the communication bridge, and Redis holds the shared session. The laptop server and tunnel are no longer required by the deployed architecture.
+The current release targets Vercel's watch endpoint. The public prototype opens without a code; optional `OFFSHIFT_ACCESS_CODE` enables a protected route, and older installed code-prefixed routes remain compatible when the code is unset. Garmin Connect on the paired phone provides the communication bridge, and Redis holds the shared session. The laptop server and tunnel are no longer required by the deployed architecture.
 
-Sharing is a worker choice. The server receives timestamped bands encoded 0–3, not raw heart rate, Body Battery or other physiological values. Turning sharing off removes the shared wearable record. The team projection does not contain body readings or private plans; shared-code access is still a prototype limitation, not separate employer accounts.
+Sharing is a worker choice. The watch reads only the hours of a finished shift, and the server receives one level (0–3) per 15 minutes for stress and for heart rate, never a raw value and nothing from outside a shift. Turning sharing off removes every shift's readings. The team projection does not contain body readings or private plans; shared-code access is still a prototype limitation, not separate employer accounts.
 
-Body words are an interaction representation of available Garmin readings, not a diagnosis or evidence that work caused stress. “Sleep” is an overnight Body Battery recharge proxy, not Garmin's sleep score. Missing readings stay missing.
+The words are an interaction representation of Garmin readings, not a diagnosis or evidence that work caused stress. Stress uses Garmin's own bands; heart rate is a share of the worker's own heart-rate reserve. Missing readings stay missing (hatched), never low.
 
-## Browser reflection remains separate
+## Shift check-in and upload status
 
-`/watch` is a circular browser preview with explicit demo loading and file import. Imported numeric readings are unverified because the file's device label is self-reported. This preview does not pair with the Garmin and does not display the live native health bands.
+About 15 minutes after a shift ends, the watch asks **How was the work?** Choose **Light**, **Steady**, **Busy**, **Hard** or **Skip**. The calendar colours the shift from pale to dark violet; opening a finished shift lets the worker change its rating. No second body rating is collected.
 
-Use **Reflect on my day** to open `/calendar?view=day&date=YYYY-MM-DD`. Select an activity, optionally write context, then preview and confirm recovery time. Cancel changes nothing. Reflections and recovery blocks remain in the private browser store rather than a manager reply. A new shared session clears this browser's previous participant data when it next loads.
+With sharing enabled, the watch reads the finished shift's heart-rate and stress history and uploads one character per quarter hour: `0`–`3` for a level, `-` for missing. The server checks the shift's ID, time window and block count. The Last shift details show **Not sent yet**, **Saved on your calendar** or **Not saved yet (code)**. Rejected readings add a private log entry that the team projection omits. Failed connections back off; turning sharing off is retried until the calendar confirms removal.
 
-The main `/calendar` is now the dated 3D week, following the teammate's update. The daily view is selected explicitly with `?view=day`. Earlier September fixtures and phone screens are course history, not the default current scenario.
+The [latest native fix](https://github.com/AndhikaNayakaAW/DECO2850-team-project/commit/a44c648) must be built and installed on the fēnix 8 to use this format and status display. Redeploying Vercel updates only the web app and API. See the [native README](https://github.com/AndhikaNayakaAW/DECO2850-team-project/blob/main/offshift-watch/README.md).
+
+## Browser reflection removed
+
+The circular browser preview (`/watch`) and the daily reflection (`/calendar?view=day`) were removed on 23 Oct 2026 to keep the website to one screen, the 3D week. Old `/watch` links open the week. When a browser that used them next opens the calendar, the reflections and imported readings they kept in that browser are deleted, since nothing is left to show or clear them. Their design and TDD evidence stays in the [15 October contribution record](https://github.com/AndhikaNayakaAW/DECO2850-team-project/blob/main/docs/contributions/2026-10-15-watch-reflection.md).
 
 ## What has been verified
 
-On 20 October the paired phone enabled a verified physical round trip: a synthetic ask appeared on the watch, a confirmed Take it action produced one reply and one calendar shift, and available Garmin bands arrived. Synthetic artifacts were removed without clearing the wearable record. All 26 native tests, 200 web tests and nine build checks pass. A sensor-unavailable upload bug was reproduced and fixed; the corrected transfer matches the compiled readback hash.
+On 26 October, 225 web tests, 10 build checks, TypeScript, the production build and standalone prototype tests passed. The latest native commit records 38 passing simulator tests; those were not rerun for this web deployment. This does not establish a physical upload of the new per-shift format.
+
+Earlier, on 20 October, the paired phone enabled a verified physical round trip: a synthetic ask appeared on the watch, a confirmed Take it action produced one reply and one calendar shift, and available Garmin bands arrived. Synthetic artifacts were removed without clearing the then-current wearable record. At that time, 26 native tests, 200 web tests and nine build checks passed. A sensor-unavailable upload bug was reproduced and fixed; the corrected transfer matched the compiled readback hash. These results describe the earlier all-day-reading release.
 
 For evaluation, ask workers what they want to understand, which view is easier, whether it supports a useful action and what feels uncomfortable. Technical tests do not establish reduced stress, medical meaning or improved reflection. A saved glance or an older Synced display alone does not prove a current connection.
